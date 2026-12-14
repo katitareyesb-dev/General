@@ -171,12 +171,20 @@ function renderBlocks(sec){const b=sec.blocks,id=sec.id;let h='',zone=false,pi=0
  close();return h}
 function speechText(sec){return sec.blocks.filter(x=>['lede','greet','h','p','note','inst','gesto','closer','fund','sig'].includes(x.t)).map(x=>sub(x.x))}
 function listenBtn(){return ('speechSynthesis' in window)?`<button class="btn alt listen" id="bListen" aria-pressed="false">🔊 Escuchar esta página</button>`:''}
-function bindListen(texts){const b=$('#bListen');if(!b)return;let on=false,i=0;
- const say=()=>{if(!on||i>=texts.length){on=false;b.textContent='🔊 Escuchar esta página';b.setAttribute('aria-pressed','false');return}
-  const u=new SpeechSynthesisUtterance(texts[i++]);u.lang='es-MX';u.rate=.92;try{const v=speechSynthesis.getVoices().find(v=>/^es[-_]MX/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));if(v)u.voice=v}catch(e){}
-  u.onend=say;u.onerror=()=>{on=false;b.textContent='🔊 Escuchar esta página'};speechSynthesis.speak(u)};
- b.onclick=()=>{try{if(on){on=false;speechSynthesis.cancel();b.textContent='🔊 Escuchar esta página';b.setAttribute('aria-pressed','false');return}
-  speechSynthesis.cancel();on=true;i=0;b.textContent='⏹ Detener';b.setAttribute('aria-pressed','true');say()}catch(e){}}}
+function bindListen(texts){const b=$('#bListen');if(!b)return;let on=false,i=0,started=false,wd=null,ka=null;const L='🔊 Escuchar esta página';
+ const chunks=[];texts.forEach(t=>{(t.match(/[^.!?…:;]+[.!?…:;]*\s*/g)||[t]).forEach(s=>{s=s.trim();if(s)chunks.push(s)})});
+ const msg=document.createElement('p');msg.className='sm';msg.setAttribute('aria-live','polite');msg.style.margin='0 0 .6rem';b.after(msg);
+ const stop=(m)=>{on=false;clearInterval(ka);clearTimeout(wd);try{speechSynthesis.cancel()}catch(e){}b.textContent=L;b.setAttribute('aria-pressed','false');msg.textContent=m||''};
+ const say=()=>{if(!on)return;if(i>=chunks.length){stop();return}
+  const u=new SpeechSynthesisUtterance(chunks[i++]);u.lang='es-MX';u.rate=.9;
+  try{const vs=speechSynthesis.getVoices();const v=vs.find(v=>/^es[-_]MX/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang));if(v){u.voice=v;u.lang=v.lang}}catch(e){}
+  u.onstart=()=>{started=true;clearTimeout(wd);msg.textContent=''};u.onend=say;u.onerror=ev=>{if(ev.error==='interrupted'||ev.error==='canceled')return;stop('No se pudo reproducir la voz en este navegador.')};
+  speechSynthesis.speak(u)};
+ b.onclick=()=>{try{if(on){stop();return}
+  speechSynthesis.cancel();on=true;i=0;started=false;b.textContent='⏹ Detener';b.setAttribute('aria-pressed','true');msg.textContent='Preparando la voz… sube el volumen de tu teléfono.';
+  setTimeout(()=>{if(!on)return;say();try{speechSynthesis.resume()}catch(e){}},250);
+  ka=setInterval(()=>{try{if(speechSynthesis.speaking){speechSynthesis.pause();speechSynthesis.resume()}}catch(e){}},12000);
+  wd=setTimeout(()=>{if(on&&!started)stop('No pude activar la voz aquí. Revisa que el volumen esté alto y que no esté en silencio, o ábrelo en Chrome o Safari.')},4000)}catch(e){stop('Este navegador no permite leer en voz alta.')}}}
 /* ---------- vistas ---------- */
 function setNav(id){const nb=$('#bnav');if(!id){nb.hidden=true;document.body.classList.add('nonav');return}
  document.body.classList.remove('nonav');nb.hidden=false;const i=ORDER.indexOf(id),p=ORDER[i-1],n=ORDER[i+1];

@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Papá, me sigues enseñando · Diario digital</title>
 <meta name="claude:search" content="Versión digital para celular de un diario de duelo para hijas e hijos que extrañan a su papá. Tiene lecturas cortas, espacios para escribir que se guardan en el teléfono, doce encuentros temáticos, láminas para colorear con el dedo y letra ajustable. Diseño sereno en azules, con flores de acuarela. También puede llamarse duelario, guía de duelo o diario de duelo por la muerte del padre.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#223f72">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Papá">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@1,600&display=swap" rel="stylesheet">
@@ -18,7 +25,7 @@ body{margin:0;background:#fff;color:var(--ink);font-family:'Atkinson Hyperlegibl
 body.nonav{padding-bottom:env(safe-area-inset-bottom)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 button,a,input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
 .serif{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600}
 </style>
 <style>
@@ -201,6 +208,7 @@ function viewHome(scrollIdx){stopSpeak();setNav(null);
  <a class="btn" href="#carta">${last?'Empezar por la carta':'Empezar: una carta para ti'}</a>
  ${last&&last!=='carta'?`<a class="btn alt" href="#${last}">Continuar donde me quedé:<br>${esc(label(last))}</a>`:''}
  <div class="card"><b style="color:var(--navy)">Ve a tu paso</b><p style="margin:.3rem 0 0">No tienes que seguir el orden. Elige lo que hoy te haga falta en el índice de abajo. Con <b>A−</b> y <b>A+</b>, arriba, cambias el tamaño de la letra.</p></div>
+ ${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':`<div class="card" id="inst"><b style="color:var(--navy)">Ábrelo como una aplicación</b><p style="margin:.3rem 0 .4rem">Así lo tienes en tu pantalla de inicio, a un toque, y se abre a pantalla completa.</p><button class="btn" id="bInst" hidden>Instalar en mi teléfono</button><p class="sm" id="instHow" style="margin:.2rem 0 0">En <b>Android</b>, menú ⋮ de Chrome y «Agregar a pantalla principal» (o «Instalar aplicación»). En <b>iPhone</b>, botón Compartir de Safari y «Agregar a inicio».</p></div>`}
  <div class="card"><label class="lab" for="say" style="font-weight:700;color:var(--navy)">¿Cómo le decías a tu papá?</label><p class="sm" style="margin:.2rem 0 .6rem">Si le decías pa, papi, jefe o por su nombre, escríbelo aquí y lo pondré en todas las páginas. Si no, déjalo vacío.</p><input type="text" id="say" placeholder="papá" autocomplete="off" value="${esc(store.say||'')}"><div class="saved" id="sayS" aria-live="polite"></div></div>
  <div id="idx"></div>${idx.replace('<p class="grp">PARA COMENZAR','<p class="sm" style="margin:1.2rem 0 0;font-style:italic">Hay días en que necesitas hablar de algo en particular. Búscalo aquí y ve directo a esa página.</p><p class="grp">PARA COMENZAR')}
  <p class="grp">TUS ESCRITOS</p><ul class="idx"><li><a href="#escritos"><span class="n d" aria-hidden="true">✎</span><span class="tt">Mis escritos<br><span class="sm">Léelos juntos y cópialos</span></span></a></li></ul>
@@ -210,6 +218,7 @@ function viewHome(scrollIdx){stopSpeak();setNav(null);
  <p class="sm" style="text-align:center">Esta guía es un acompañamiento y no sustituye la atención psicológica, médica o psiquiátrica que puedas necesitar.</p>
  </div></div>`;
  $('#say').addEventListener('input',e=>{store.say=e.target.value;persist();$('#sayS').textContent='Listo ✓'});
+ const bi=$('#bInst');if(bi&&window.__ip){bi.hidden=false;bi.onclick=async()=>{try{window.__ip.prompt();await window.__ip.userChoice}catch(e){}window.__ip=null;bi.hidden=true}}
  if(scrollIdx){$('#idx').scrollIntoView()}else scrollTo(0,0)}
 function viewSection(id){stopSpeak();const sec=DATA[id];sec._pv=0;store.last=id;persist();setNav(id);const n=numOf(id);
  const head=n?`<img class="orn" src="img/flores-encuentro.webp" alt="" width="640" height="347"><p class="kick" style="text-align:center">Encuentro ${n}</p>`:'';
@@ -271,6 +280,7 @@ function route(){$('#modal').innerHTML='';const h=decodeURIComponent(location.ha
  if(!h||h==='inicio')return viewHome(false);if(h==='indice')return viewHome(true);if(h==='escritos')return viewWrites();
  const m=h.match(/^color-(\d+)-([12])$/);if(m&&+m[1]>=1&&+m[1]<=12)return viewColor(+m[1],+m[2]);
  if(DATA[h])return viewSection(h);viewHome(false)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__ip=e;const b=$('#bInst');if(b){b.hidden=false;b.onclick=async()=>{try{e.prompt();await e.userChoice}catch(x){}window.__ip=null;b.hidden=true}}});
 addEventListener('hashchange',route);route();
 </script>
 </body>
